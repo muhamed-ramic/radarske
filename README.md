@@ -6,7 +6,7 @@ Aplikacija izrađena u **React**-u pomoću **Vite**-a koja automatski preuzima (
 
 ## 🎯 Glavne funkcionalnosti
 
-1. **Scraping sa bihamk.ba/spi/radari**:
+1. **Preuzimanje sa bihamk.ba/spi/radari**:
    - Analizira HTML strukturu i Livewire v3 mehanizam stranice BIHAMK.
    - Odabire kanton: **MUP Srednjobosanskog kantona** (opcija ID `93`, uz mogućnost odabira i ostalih kantona u BiH).
    - Preuzima raspored radarskih kontrola: satnice, lokacije, nazive dionica, magistralne puteve i policijske stanice.
