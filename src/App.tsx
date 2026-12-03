@@ -17,7 +17,7 @@ import {
   DEFAULT_CANTONS,
   TARGET_CITIES
 } from './data/fallbackData';
-import { Shield, Camera, Clock, CheckCircle, Info } from 'lucide-react';
+import { Shield, Camera, CheckCircle } from 'lucide-react';
 
 export function App() {
   const [selectedCanton, setSelectedCanton] = useState<string>('93'); // Srednjobosanski by default
@@ -149,51 +149,6 @@ export function App() {
           onSimulateTomorrow={handleSimulateTomorrow}
           onForceRefresh={handleForceRefresh}
         /> */}
-
-        {/* Stats Row */}
-        <div className="stats-row">
-          <div className="stat-box">
-            <div className="stat-icon" style={{ background: '#fef3c7', color: '#b45309' }}>
-              <Shield size={22} />
-            </div>
-            <div>
-              <div className="stat-val">{radarData?.announcedRadars?.length || 0}</div>
-              <div className="stat-label">Policijskih stanica</div>
-            </div>
-          </div>
-
-          <div className="stat-box">
-            <div className="stat-icon" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
-              <Clock size={22} />
-            </div>
-            <div>
-              <div className="stat-val">{totalAnnouncedEntriesCount}</div>
-              <div className="stat-label">Najavljenih lokacija</div>
-            </div>
-          </div>
-
-          <div className="stat-box">
-            <div className="stat-icon" style={{ background: '#f3e8ff', color: '#7e22ce' }}>
-              <Camera size={22} />
-            </div>
-            <div>
-              <div className="stat-val">{radarData?.stationaryRadars?.length || 0}</div>
-              <div className="stat-label">Stacionarnih kamera</div>
-            </div>
-          </div>
-
-          <div className="stat-box">
-            <div className="stat-icon" style={{ background: '#dcfce7', color: '#15803d' }}>
-              <Info size={22} />
-            </div>
-            <div>
-              <div className="stat-val" style={{ fontSize: '1rem', fontWeight: 800 }}>
-                {cacheInfo?.isToday ? 'Danas aktivno' : 'Ažuriranje...'}
-              </div>
-              <div className="stat-label">Keš status</div>
-            </div>
-          </div>
-        </div>
 
         {/* Toolbar: Canton & City selection */}
         <CantonAndCitySelector
