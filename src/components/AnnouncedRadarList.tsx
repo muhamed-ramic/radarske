@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, Clock, MapPin, ExternalLink, AlertCircle, Navigation } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { AnnouncedRadar, RadarEntry } from '../data/fallbackData';
 
 interface AnnouncedRadarListProps {
@@ -7,145 +7,149 @@ interface AnnouncedRadarListProps {
   selectedCity: string | null;
 }
 
+interface ParsedRow {
+  timeFrom: string;
+  timeTo: string;
+  location: string;
+  hasTime: boolean;
+}
+
+const toMinutes = (time: string): number | null => {
+  const match = time.trim().match(/(\d{1,2})(?:[:.](\d{1,2}))?/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = match[2] ? Number(match[2]) : 0;
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return null;
+  return hours * 60 + minutes;
+};
+
+const getNowMinutes = (): number => {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+};
+
+const isTimeSlotActive = (timeFrom: string, timeTo: string): boolean => {
+  const from = toMinutes(timeFrom);
+  const to = toMinutes(timeTo);
+  if (from === null || to === null) return false;
+  const current = getNowMinutes();
+  if (to < from) {
+    return current >= from || current <= to;
+  }
+  return current >= from && current <= to;
+};
+
+const isTimeSlotPast = (timeFrom: string, timeTo: string): boolean => {
+  const from = toMinutes(timeFrom);
+  const to = toMinutes(timeTo);
+  if (from === null || to === null) return false;
+  if (to < from) return false;
+  return getNowMinutes() > to;
+};
+
+const normalizeTime = (value: string): string => value.trim().replace('.', ':');
+
+const cleanSegment = (raw: string): string =>
+  raw
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const parseEntryRows = (entry: RadarEntry): ParsedRow[] => {
+  const source = entry.fullText || `${entry.timeFrom} do ${entry.timeTo} ${entry.location}`;
+  const segments = source
+    .replace(/(<\/p>|<\/div>|<p>)/gi, ' ')
+    .split(/<br\s*\/>/gi)
+    .map(cleanSegment)
+    .filter(Boolean);
+
+  const timePrefixRegex =
+    /^(\d{1,2}[:.]\d{2})\s*(?:do|-|–)\s*(\d{1,2}[:.]\d{2})\s*(?:sati|h)?\s*[:\-–]?\s*(.*)$/i;
+
+  return segments.map((segment) => {
+    const match = segment.match(timePrefixRegex);
+    if (match) {
+      return {
+        timeFrom: normalizeTime(match[1]),
+        timeTo: normalizeTime(match[2]),
+        location: match[3].trim() || segment,
+        hasTime: true
+      };
+    }
+
+    if (segments.length === 1 && entry.timeFrom && entry.timeTo) {
+      return {
+        timeFrom: normalizeTime(entry.timeFrom),
+        timeTo: normalizeTime(entry.timeTo),
+        location: segment,
+        hasTime: true
+      };
+    }
+
+    return {
+      timeFrom: '',
+      timeTo: '',
+      location: segment,
+      hasTime: false
+    };
+  });
+};
+
 export const AnnouncedRadarList: React.FC<AnnouncedRadarListProps> = ({
   radars,
   selectedCity
 }) => {
-  // Parses "HH:MM" (or "HH.MM" / "HH") into minutes since midnight
-  const toMinutes = (time: string): number | null => {
-    const match = time.trim().match(/(\d{1,2})(?:[:.](\d{1,2}))?/);
-    if (!match) return null;
-    const hours = Number(match[1]);
-    const minutes = match[2] ? Number(match[2]) : 0;
-    if (Number.isNaN(hours) || Number.isNaN(minutes)) return null;
-    return hours * 60 + minutes;
-  };
-
-  const getNowMinutes = (): number => {
-    const now = new Date();
-    return now.getHours() * 60 + now.getMinutes();
-  };
-
-  // Helper to check if a time slot is active right now (hours and minutes)
-  const isTimeSlotActive = (timeFrom: string, timeTo: string): boolean => {
-    const from = toMinutes(timeFrom);
-    const to = toMinutes(timeTo);
-    if (from === null || to === null) return false;
-    const current = getNowMinutes();
-    // Slot crosses midnight (e.g. 23:00 do 01:00)
-    if (to < from) {
-      return current >= from || current <= to;
-    }
-    return current >= from && current <= to;
-  };
-
-  // Helper to check if a time slot has already ended
-  const isTimeSlotPast = (timeFrom: string, timeTo: string): boolean => {
-    const from = toMinutes(timeFrom);
-    const to = toMinutes(timeTo);
-    if (from === null || to === null) return false;
-    // A slot that crosses midnight ends after the day is over, so it is never past today
-    if (to < from) return false;
-    return getNowMinutes() > to;
-  };
-
   const filteredRadars = selectedCity
     ? radars.filter((r) => r.city.toLowerCase().includes(selectedCity.toLowerCase()))
     : radars;
 
   if (filteredRadars.length === 0) {
-    return (
-      <div className="empty-state">
-        <AlertCircle size={40} className="empty-icon" />
-        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem', color: '#334155' }}>
-          Nema najavljenih radarskih kontrola za odabrani filter
-        </h3>
-        <p style={{ fontSize: '0.875rem' }}>
-          {selectedCity
-            ? `Za grad ${selectedCity} policijska uprava danas nije najavila radarske kontrole.`
-            : 'Nema dostupnih najavljenih kontrola za odabrani kanton.'}
-        </p>
-      </div>
-    );
+    return <p className="plain-state">Nema najavljenih kontrola.</p>;
   }
 
   return (
-    <div className="cards-grid">
+    <div className="station-sections">
       {filteredRadars.map((radar) => {
+        const rows = radar.entries.flatMap(parseEntryRows);
+
         return (
-          <div key={radar.id || radar.station} className="station-card">
-            {/* Header */}
-            <div className="station-header">
-              <div className="station-title-group">
-                <ShieldAlert size={20} className="text-amber-500" />
-                <span className="station-title">{radar.station}</span>
-              </div>
-              <span className="station-city-badge">{radar.city}</span>
-            </div>
+          <section key={radar.id || radar.station} className="station-section">
+            <h2 className="station-heading">{radar.station}</h2>
 
-            {/* Timetable / Locations */}
-            <div className="station-body">
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
-                Raspored i lokacije kontrola
-              </div>
+            {rows.length > 0 ? (
+              <ul className="radar-table">
+                {rows.map((row, idx) => {
+                  const activeNow = row.hasTime && isTimeSlotActive(row.timeFrom, row.timeTo);
+                  const pastSlot = row.hasTime && !activeNow && isTimeSlotPast(row.timeFrom, row.timeTo);
+                  const rowClass = `radar-row${activeNow ? ' radar-row--active' : pastSlot ? ' radar-row--past' : ''}`;
+                  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    `${row.location}, ${radar.city}, BiH`
+                  )}`;
 
-              {radar.entries.length > 0 ? (
-                <div className="timeline-list">
-                  {radar.entries.map((entry, idx) => {
-                    return (
-                      <div
-                        key={idx}
-                        className="timeline-item"
+                  return (
+                    <li key={idx}>
+                      <a
+                        className={rowClass}
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                       >
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="timeline-location">
-                            {entry.fullText.replace(/(<\/p>|<\/div>|<p>)/gi, " ")
-                              .split(/<br\s*\/>/gi)
-                              .map(s => s.trim())
-                              .filter(Boolean)
-                              .map((loc, i) => {
-                                const doIdx = loc.indexOf("do");
-                                const hasTime = doIdx > 0;
-                                const timeFrom = hasTime ? loc.substring(0, doIdx - 1) : "";
-                                const timeTo = hasTime ? loc.substring(doIdx + 2, loc.indexOf("sati") > doIdx ? loc.indexOf("sati") : undefined) : "";
-                                const activeNow = hasTime && isTimeSlotActive(timeFrom, timeTo);
-                                const pastSlot = hasTime && !activeNow && isTimeSlotPast(timeFrom, timeTo);
-                                const chipClass = `location-chip${activeNow ? " location-chip--active" : pastSlot ? " location-chip--past" : ""}`;
-                                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                  `${loc.replace(/\d+|-/g, "")}, ${radar.city}, BiH`
-                                )}`;
-
-                                return (
-                                  <span key={i} className={chipClass}>
-                                    <a target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", color: "inherit" }} href={mapsUrl}>
-                                      <Navigation size={10} style={{ flexShrink: 0, marginTop: 1 }} />
-                                      <span style={{ fontWeight: activeNow ? 700 : 400 }}>{loc}</span>
-                                    </a>
-                                  </span>
-                                )
-                              })}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div style={{ fontSize: '0.85rem', color: '#64748b', fontStyle: 'italic' }}>
-                  Lokacije nisu specifikovane ili je radarska kontrola mobilna po potrebi.
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="station-footer">
-              <span>{radar.title}</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <MapPin size={12} />
-                {radar.city}
-              </span>
-            </div>
-          </div>
+                        <span className="radar-time">
+                          {activeNow && <span className="now-dot" aria-hidden="true" />}
+                          {row.hasTime ? `${row.timeFrom}–${row.timeTo}` : '—'}
+                        </span>
+                        <span className="radar-location">{row.location}</span>
+                        <ArrowUpRight size={14} className="radar-arrow" aria-hidden="true" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="stationary-empty-note">Lokacije nisu navedene.</p>
+            )}
+          </section>
         );
       })}
     </div>

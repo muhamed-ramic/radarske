@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, Copy, Check, Trash2, FastForward, Database } from 'lucide-react';
-import { CacheMetadata, CACHE_STORAGE_KEY } from '../services/radarService';
+import { X, Copy, Check } from 'lucide-react';
+import { CacheMetadata } from '../services/radarService';
 
 interface CacheInspectorModalProps {
   isOpen: boolean;
@@ -21,7 +21,7 @@ export const CacheInspectorModal: React.FC<CacheInspectorModalProps> = ({
 
   if (!isOpen) return null;
 
-  const rawJson = cacheInfo ? JSON.stringify(cacheInfo, null, 2) : 'Keš je trenutno prazan.';
+  const rawJson = cacheInfo ? JSON.stringify(cacheInfo, null, 2) : '—';
 
   const handleCopy = () => {
     navigator.clipboard.writeText(rawJson);
@@ -31,61 +31,41 @@ export const CacheInspectorModal: React.FC<CacheInspectorModalProps> = ({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Keš">
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Database size={22} className="text-amber-500" />
-            <h3 className="modal-title">Pregled Lokalnog Keša (localStorage)</h3>
-          </div>
-          <button onClick={onClose} style={{ color: '#64748b' }}>
-            <X size={20} />
+          <h3 className="modal-title">Keš</h3>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Zatvori">
+            <X size={18} />
           </button>
         </div>
 
-        <div style={{ marginBottom: '1.25rem' }}>
-          <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '0.75rem' }}>
-            Ovdje možete vidjeti podatke koji su spremljeni u Vaš preglednik pod ključem <code>{CACHE_STORAGE_KEY}</code>. 
-            Aplikacija provjerava ovaj keš pri svakom pokretanju: ako je datum isti kao današnji, koristi se keš bez ponovnog preuzimanja.
-          </p>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '0.75rem',
-            background: '#f8fafc',
-            padding: '0.85rem',
-            borderRadius: '8px',
-            border: '1px solid #e2e8f0',
-            fontSize: '0.8rem'
-          }}>
-            <div>
-              <div style={{ color: '#64748b', fontWeight: 600 }}>Datum u kešu:</div>
-              <div style={{ fontWeight: 800, color: '#0f172a' }}>{cacheInfo?.date || 'N/A'}</div>
+        <div className="meta-grid">
+          <div>
+            <div className="meta-label">Datum</div>
+            <div className="meta-value">{cacheInfo?.date || '—'}</div>
+          </div>
+          <div>
+            <div className="meta-label">Status</div>
+            <div className="meta-value">
+              {cacheInfo ? (cacheInfo.isToday ? 'Danas' : 'Zastarjelo') : '—'}
             </div>
-            <div>
-              <div style={{ color: '#64748b', fontWeight: 600 }}>Status za danas:</div>
-              <div style={{ fontWeight: 800, color: cacheInfo?.isToday ? '#16a34a' : '#d97706' }}>
-                {cacheInfo?.isToday ? '✓ Važeći za danas' : '⚠ Zastarjeo (novi dan)'}
-              </div>
+          </div>
+          <div>
+            <div className="meta-label">Starost</div>
+            <div className="meta-value">
+              {cacheInfo ? `${cacheInfo.ageInMinutes} min` : '—'}
             </div>
-            <div>
-              <div style={{ color: '#64748b', fontWeight: 600 }}>Starost zapisa:</div>
-              <div style={{ fontWeight: 800, color: '#0f172a' }}>{cacheInfo?.ageInMinutes ?? 0} minuta</div>
-            </div>
-            <div>
-              <div style={{ color: '#64748b', fontWeight: 600 }}>Spremljeni kanton:</div>
-              <div style={{ fontWeight: 800, color: '#0f172a' }}>{cacheInfo?.cantonName || 'N/A'}</div>
-            </div>
+          </div>
+          <div>
+            <div className="meta-label">Kanton</div>
+            <div className="meta-value">{cacheInfo?.cantonName || '—'}</div>
           </div>
         </div>
 
-        <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Sadržaj JSON objekta
-          </span>
-          <button className="btn-secondary" style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem' }} onClick={handleCopy}>
-            {copied ? <Check size={13} className="text-green-600" /> : <Copy size={13} />}
-            <span>{copied ? 'Kopirano!' : 'Kopiraj JSON'}</span>
+        <div style={{ marginBottom: '0.6rem', display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="button" className="flat-btn" onClick={handleCopy}>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            <span>{copied ? 'Kopirano' : 'Kopiraj'}</span>
           </button>
         </div>
 
@@ -93,32 +73,30 @@ export const CacheInspectorModal: React.FC<CacheInspectorModalProps> = ({
           <code>{rawJson}</code>
         </pre>
 
-        <div style={{ marginTop: '1.25rem', display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <button 
-            className="btn-secondary" 
-            style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+        <div className="modal-btn-row">
+          <button
+            type="button"
+            className="flat-btn flat-btn--danger"
             onClick={() => {
               onClearCache();
               onClose();
             }}
           >
-            <Trash2 size={14} />
-            <span>Isprazni keš</span>
+            Isprazni keš
           </button>
 
           <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button 
-              className="btn-secondary"
+            <button
+              type="button"
+              className="flat-btn"
               onClick={() => {
                 onSimulateTomorrow();
                 onClose();
               }}
-              title="Promijeni datum keša na jučer da demonstrirate kako aplikacija automatski preuzima nove podatke sutradan"
             >
-              <FastForward size={14} className="text-amber-500" />
-              <span>Simuliraj sutrašnji dan</span>
+              Simuliraj sutra
             </button>
-            <button className="btn-primary" onClick={onClose}>
+            <button type="button" className="flat-btn flat-btn--primary" onClick={onClose}>
               Zatvori
             </button>
           </div>
