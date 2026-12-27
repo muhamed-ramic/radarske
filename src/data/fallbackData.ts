@@ -37,6 +37,7 @@ export interface ScrapedRadarResponse {
   announcedRadars: AnnouncedRadar[];
   stationaryRadars: StationaryRadar[];
   isFallback?: boolean;
+  scrapeWarning?: string;
 }
 
 export const TARGET_CITIES = [
