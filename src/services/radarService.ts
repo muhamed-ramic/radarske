@@ -129,7 +129,20 @@ export async function fetchRadarData(
 
   console.log(`[RadarService] Cache ${!cached ? 'missing' : 'expired/forced'}. Fetching fresh data from bihamk.ba...`);
 
-  const res = await fetch(`/api/scrape?canton=${encodeURIComponent(cantonId)}${forceRefresh ? '&force=true' : ''}`);
+  let res: Response;
+  try {
+    res = await fetch(`/api/scrape?canton=${encodeURIComponent(cantonId)}${forceRefresh ? '&force=true' : ''}`);
+  } catch (err) {
+    if (cached) {
+      console.warn(`[RadarService] Network error, using existing cache from ${cached.date}`, err);
+      return {
+        data: cached.data,
+        fromCache: true,
+        cacheInfo: cached
+      };
+    }
+    throw new Error('Nema internet konekcije i nema sačuvanih podataka u kešu.');
+  }
 
   if (!res.ok) {
     let errorDetail = `HTTP ${res.status}`;
