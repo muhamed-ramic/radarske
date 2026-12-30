@@ -129,6 +129,7 @@ a {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -380,7 +381,6 @@ a {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   color: var(--ink-muted);
-  white-space: nowrap;
 }
 
 .stationary-location {
