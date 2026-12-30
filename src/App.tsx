@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { RouteSearch } from './components/RouteSearch';
 import { Header } from './components/Header';
 import { CantonAndCitySelector } from './components/CantonAndCitySelector';
 import { AnnouncedRadarList } from './components/AnnouncedRadarList';
@@ -14,6 +15,7 @@ import {
 import { ScrapedRadarResponse, DEFAULT_CANTONS } from './data/fallbackData';
 
 export function App() {
+  const [routeMode, setRouteMode] = useState(false);
   const [selectedCanton, setSelectedCanton] = useState<string>('93');
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'announced' | 'stationary'>('announced');
@@ -78,39 +80,50 @@ export function App() {
       <Header loading={loading} onRefresh={handleForceRefresh} />
 
       <main className="container page-main">
-        {warning && (
-          <div className="status-warning" role="alert">
-            <span>{warning}</span>
-            <button type="button" className="status-dismiss" onClick={() => setWarning(null)}>
-              Zatvori
-            </button>
-          </div>
-        )}
+        <nav className="tabs-bar browse-modes" aria-label="Način pretrage">
+          <button type="button" className={`tab-link${routeMode ? '' : ' active'}`}
+            aria-pressed={!routeMode} onClick={() => setRouteMode(false)}>Po kantonu</button>
+          <button type="button" className={`tab-link${routeMode ? ' active' : ''}`}
+            aria-pressed={routeMode} onClick={() => setRouteMode(true)}>Po ruti</button>
+        </nav>
+        <div hidden={!routeMode}>
+          <RouteSearch cantons={availableCantons} />
+        </div>
+        <div hidden={routeMode}>
+          {warning && (
+            <div className="status-warning" role="alert">
+              <span>{warning}</span>
+              <button type="button" className="status-dismiss" onClick={() => setWarning(null)}>
+                Zatvori
+              </button>
+            </div>
+          )}
 
-        <CantonAndCitySelector
-          cantons={availableCantons}
-          selectedCanton={selectedCanton}
-          onSelectCanton={handleSelectCanton}
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          selectedCity={selectedCity}
-          onSelectCity={setSelectedCity}
-          showCityFilter={showCityFilter}
-        />
+          <CantonAndCitySelector
+            cantons={availableCantons}
+            selectedCanton={selectedCanton}
+            onSelectCanton={handleSelectCanton}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            selectedCity={selectedCity}
+            onSelectCity={setSelectedCity}
+            showCityFilter={showCityFilter}
+          />
 
-        {loading ? (
-          <p className="plain-state">Učitavanje…</p>
-        ) : activeTab === 'announced' ? (
-          <AnnouncedRadarList
-            radars={radarData?.announcedRadars || []}
-            selectedCity={selectedCity}
-          />
-        ) : (
-          <StationaryRadarList
-            radars={radarData?.stationaryRadars || []}
-            selectedCity={selectedCity}
-          />
-        )}
+          {loading ? (
+            <p className="plain-state">Učitavanje…</p>
+          ) : activeTab === 'announced' ? (
+            <AnnouncedRadarList
+              radars={radarData?.announcedRadars || []}
+              selectedCity={selectedCity}
+            />
+          ) : (
+            <StationaryRadarList
+              radars={radarData?.stationaryRadars || []}
+              selectedCity={selectedCity}
+            />
+          )}
+        </div>
       </main>
 
       <footer className="site-footer">
