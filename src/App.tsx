@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { RouteSearch } from './components/RouteSearch';
+import { NearMeView } from './components/NearMeView';
 import { Header } from './components/Header';
 import { CantonAndCitySelector } from './components/CantonAndCitySelector';
 import { AnnouncedRadarList } from './components/AnnouncedRadarList';
@@ -15,7 +16,7 @@ import {
 import { ScrapedRadarResponse, DEFAULT_CANTONS } from './data/fallbackData';
 
 export function App() {
-  const [routeMode, setRouteMode] = useState(false);
+  const [browseMode, setBrowseMode] = useState<'canton' | 'route' | 'near'>('canton');
   const [selectedCanton, setSelectedCanton] = useState<string>('93');
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'announced' | 'stationary'>('announced');
@@ -81,15 +82,20 @@ export function App() {
 
       <main className="container page-main">
         <nav className="tabs-bar browse-modes" aria-label="Način pretrage">
-          <button type="button" className={`tab-link${routeMode ? '' : ' active'}`}
-            aria-pressed={!routeMode} onClick={() => setRouteMode(false)}>Po kantonu</button>
-          <button type="button" className={`tab-link${routeMode ? ' active' : ''}`}
-            aria-pressed={routeMode} onClick={() => setRouteMode(true)}>Po ruti</button>
+          <button type="button" className={`tab-link${browseMode === 'canton' ? ' active' : ''}`}
+            aria-pressed={browseMode === 'canton'} onClick={() => setBrowseMode('canton')}>Po kantonu</button>
+          <button type="button" className={`tab-link${browseMode === 'route' ? ' active' : ''}`}
+            aria-pressed={browseMode === 'route'} onClick={() => setBrowseMode('route')}>Po ruti</button>
+          <button type="button" className={`tab-link${browseMode === 'near' ? ' active' : ''}`}
+            aria-pressed={browseMode === 'near'} onClick={() => setBrowseMode('near')}>U blizini</button>
         </nav>
-        <div hidden={!routeMode}>
+        <div hidden={browseMode !== 'route'}>
           <RouteSearch cantons={availableCantons} />
         </div>
-        <div hidden={routeMode}>
+        <div hidden={browseMode !== 'near'}>
+          <NearMeView cantons={availableCantons} />
+        </div>
+        <div hidden={browseMode !== 'canton'}>
           {warning && (
             <div className="status-warning" role="alert">
               <span>{warning}</span>

@@ -1,4 +1,5 @@
 import {
+  Canton,
   ScrapedRadarResponse,
   TARGET_CITIES
 } from '../data/fallbackData';
@@ -177,6 +178,31 @@ export async function fetchRadarData(
     fromCache: false,
     cacheInfo: updatedCache
   };
+}
+
+export async function fetchAllCantonFeeds(
+  cantons: Canton[]
+): Promise<{ feeds: ScrapedRadarResponse[]; incomplete: boolean }> {
+  const feeds: ScrapedRadarResponse[] = [];
+  let incomplete = false;
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Sarajevo' }).format();
+
+  for (let index = 0; index < cantons.length; index += 3) {
+    const batch = await Promise.allSettled(
+      cantons.slice(index, index + 3).map(canton => fetchRadarData(canton.id))
+    );
+    for (const response of batch) {
+      if (response.status === 'rejected') {
+        incomplete = true;
+        continue;
+      }
+      const { data } = response.value;
+      incomplete ||= Boolean(data.isFallback || data.scrapeWarning || data.date !== today);
+      feeds.push({ ...data, announcedRadars: data.date === today ? data.announcedRadars : [] });
+    }
+  }
+
+  return { feeds, incomplete };
 }
 
 export function isTargetCity(cityName: string): boolean {

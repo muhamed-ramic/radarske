@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { routeTowns } from '../data/routeTowns';
 import type { Canton, ScrapedRadarResponse } from '../data/fallbackData';
-import { fetchRadarData } from '../services/radarService';
+import { fetchAllCantonFeeds } from '../services/radarService';
 import { calculateRoute, findRouteTown, mentionsTown } from '../services/routeService';
 import { AnnouncedRadarList } from './AnnouncedRadarList';
 import { StationaryRadarList } from './StationaryRadarList';
@@ -31,23 +31,7 @@ export function RouteSearch({ cantons }: { cantons: Canton[] }) {
     setLoading(true);
     try {
       const route = await calculateRoute(start, end);
-      const feeds: ScrapedRadarResponse[] = [];
-      let incomplete = false;
-      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Sarajevo' }).format();
-      for (let index = 0; index < cantons.length; index += 3) {
-        const batch = await Promise.allSettled(
-          cantons.slice(index, index + 3).map(canton => fetchRadarData(canton.id))
-        );
-        for (const response of batch) {
-          if (response.status === 'rejected') {
-            incomplete = true;
-            continue;
-          }
-          const { data } = response.value;
-          incomplete ||= Boolean(data.isFallback || data.scrapeWarning || data.date !== today);
-          feeds.push({ ...data, announcedRadars: data.date === today ? data.announcedRadars : [] });
-        }
-      }
+      const { feeds, incomplete } = await fetchAllCantonFeeds(cantons);
       setResult({ route, feeds, incomplete });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Izračun rute trenutno nije dostupan.');

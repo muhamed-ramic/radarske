@@ -712,3 +712,41 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.near-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.near-radii {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.near-radius-btn,
+.near-locate-btn {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.25rem;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.near-radius-btn.active {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.near-locate-btn {
+  background: var(--ink);
+  color: Canvas;
+  border-color: var(--ink);
+}
+
+.near-locate-btn:disabled {
+  opacity: 0.6;
+}

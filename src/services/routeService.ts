@@ -46,6 +46,18 @@ function nearbyTowns(points: Point[]) {
   }).sort((a, b) => a.position - b.position).map(town => town.name);
 }
 
+export function townsNearPoint(longitude: number, latitude: number, radiusKm: number) {
+  const longitudeScale = 111 * Math.cos(latitude * Math.PI / 180);
+  return routeTowns
+    .map(([name, townLon, townLat]) => {
+      const dx = (townLon - longitude) * longitudeScale;
+      const dy = (townLat - latitude) * 111;
+      return { name, distanceKm: Math.round(Math.hypot(dx, dy) * 10) / 10 };
+    })
+    .filter(town => town.distanceKm <= radiusKm)
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
 export async function calculateRoute(from: Town, to: Town) {
   const coordinates = `${from[1]},${from[2]};${to[1]},${to[2]}`;
   const response = await fetch(
